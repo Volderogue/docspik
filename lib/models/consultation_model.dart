@@ -23,8 +23,7 @@ class ConsultationModel {
     required this.motif,
     this.antecedents,
     this.traitements,
-    this.allergies,
-    required this.dateCreation,
+    this.allergies, required this.dateCreation,
   });
 
   // Séparer nom et prénom pour l'affichage
