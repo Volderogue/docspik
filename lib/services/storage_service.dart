@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../models/consultation_model.dart';
 
 class StorageService {
@@ -97,25 +98,30 @@ class StorageService {
     }
   }
 
-  Future<int> insertConsultation(ConsultationModel consultation) async {
+  Future<String> insertConsultation(ConsultationModel consultation) async {
     try {
       final consultations = await getAllConsultations();
 
       // Générer un ID unique basé sur le timestamp
       final consultationWithId = ConsultationModel(
-        id: DateTime.now().millisecondsSinceEpoch,
+        id: DateTime.now().millisecondsSinceEpoch.toString(),
+        /* TODO : interface implementation
         nom: consultation.nom,
-        prenom: consultation.prenom,
+        prenom: consultation.prenom,*/
         dateNaissance: consultation.dateNaissance,
         sexe: consultation.sexe,
         poids: consultation.poids,
         taille: consultation.taille,
         allergies: consultation.allergies,
+        /*
+        TODO : interface implementation
         antecedentsCardiaques: consultation.antecedentsCardiaques,
         antecedentsRespiratoires: consultation.antecedentsRespiratoires,
         antecedentsChirurgicaux: consultation.antecedentsChirurgicaux,
-        autresAntecedents: consultation.autresAntecedents,
-        traitements: consultation.traitements,
+        autresAntecedents: consultation.autresAntecedents,*/
+        traitements: consultation.traitements, nomPrenom: '', age: '', motif: '', dateCreation: new DateTime.now(),
+        /*
+        TODO : interface implementation
         tensionArterielle: consultation.tensionArterielle,
         frequenceCardiaque: consultation.frequenceCardiaque,
         observationsCliniques: consultation.observationsCliniques,
@@ -127,7 +133,7 @@ class StorageService {
         consignes: consultation.consignes,
         choixAnesthesie: consultation.choixAnesthesie,
         consentement: consultation.consentement,
-        dateCreation: consultation.dateCreation,
+        dateCreation: consultation.dateCreation,*/
       );
 
       consultations.add(consultationWithId);
