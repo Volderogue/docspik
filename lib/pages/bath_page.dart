@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'dart:math' as math;
 import 'package:flutter_animate/flutter_animate.dart';
 import '../models/field_bubble_model.dart';
+import '../widgets/mallampati_selector.dart';
+import '../widgets/score_selectors.dart';
+import '../widgets/photo_manager.dart';
 
 /// Page BATH - Système de carte mentale avec bulles interactives
 class BathPage extends StatefulWidget {
@@ -56,6 +59,9 @@ class _BathPageState extends State<BathPage> with TickerProviderStateMixin {
             label: 'Taille (cm)',
             inputType: TextInputType.number,
           ),
+          FieldItem(key: 'geste_prevu', label: 'Geste prévu', maxLines: 2),
+          FieldItem(key: 'urgence', label: 'Urgence'),
+          FieldItem(key: 'estomac_plein', label: 'Estomac plein'),
         ],
       ),
       FieldBubble(
@@ -114,6 +120,12 @@ class _BathPageState extends State<BathPage> with TickerProviderStateMixin {
             label: 'Fréquence cardiaque',
             inputType: TextInputType.number,
           ),
+          FieldItem(
+            key: 'saturation',
+            label: 'Saturation (%)',
+            inputType: TextInputType.number,
+          ),
+          FieldItem(key: 'risque_thrombo', label: 'Risque thrombo-embolique'),
           FieldItem(key: 'obs_clinique', label: 'Observations', maxLines: 4),
         ],
       ),
@@ -135,6 +147,20 @@ class _BathPageState extends State<BathPage> with TickerProviderStateMixin {
         ],
       ),
       FieldBubble(
+        id: 'scores',
+        title: 'Scores',
+        description: 'Scores d\'évaluation',
+        icon: Icons.analytics,
+        color: Colors.indigo,
+        data: {},
+        fields: [
+          FieldItem(key: 'score_asa', label: 'Score ASA'),
+          FieldItem(key: 'score_apfel', label: 'Score Apfel'),
+          FieldItem(key: 'score_cormac', label: 'Score Cormac'),
+          FieldItem(key: 'score_mallampati', label: 'Score Mallampati'),
+        ],
+      ),
+      FieldBubble(
         id: 'conclusion',
         title: 'Conclusion',
         description: 'Plan anesthésique',
@@ -142,15 +168,30 @@ class _BathPageState extends State<BathPage> with TickerProviderStateMixin {
         color: Colors.teal,
         data: {},
         fields: [
-          FieldItem(key: 'indication', label: 'Indication', maxLines: 3),
+          FieldItem(key: 'prescription', label: 'Prescription', maxLines: 3),
           FieldItem(key: 'risques', label: 'Risques', maxLines: 4),
-          FieldItem(key: 'consignes', label: 'Consignes', maxLines: 2),
+          FieldItem(
+            key: 'consigne_jeune',
+            label: 'Consigne de jeune (heures)',
+            inputType: TextInputType.number,
+          ),
           FieldItem(
             key: 'choix_anesthesie',
             label: 'Choix anesthésie',
             maxLines: 2,
           ),
           FieldItem(key: 'consentement', label: 'Consentement', maxLines: 2),
+          FieldItem(
+            key: 'prescription_medicale',
+            label: 'Prescription médicale avant le geste',
+            maxLines: 3,
+          ),
+          FieldItem(key: 'premedication', label: 'Prémédication', maxLines: 2),
+          FieldItem(
+            key: 'gestion_traitements',
+            label: 'Gestion des traitements',
+            maxLines: 3,
+          ),
         ],
       ),
     ];
@@ -591,6 +632,7 @@ class _BubbleDetailsSheet extends StatefulWidget {
 class _BubbleDetailsSheetState extends State<_BubbleDetailsSheet> {
   late Map<String, TextEditingController> _controllers;
   final _formKey = GlobalKey<FormState>();
+  List<String> _photoPaths = [];
 
   @override
   void initState() {
@@ -600,6 +642,11 @@ class _BubbleDetailsSheetState extends State<_BubbleDetailsSheet> {
       _controllers[field.key] = TextEditingController(
         text: widget.bubble.data[field.key]?.toString() ?? field.value ?? '',
       );
+    }
+
+    // Charger les chemins des photos pour la bulle Bilan
+    if (widget.bubble.id == 'bilan') {
+      _photoPaths = List<String>.from(widget.bubble.data['photo_paths'] ?? []);
     }
   }
 
@@ -617,8 +664,162 @@ class _BubbleDetailsSheetState extends State<_BubbleDetailsSheet> {
       for (final entry in _controllers.entries) {
         newData[entry.key] = entry.value.text;
       }
+
+      // Ajouter les chemins des photos pour la bulle Bilan
+      if (widget.bubble.id == 'bilan') {
+        newData['photo_paths'] = _photoPaths;
+      }
+
       widget.onSave(widget.bubble.copyWith(data: newData));
     }
+  }
+
+  Widget _buildScoresInterface() {
+    return Column(
+      children: [
+        // Score ASA
+        Container(
+          margin: const EdgeInsets.only(bottom: 20),
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            border: Border.all(color: Colors.grey[300]!),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: AsaScoreSelector(
+            selectedScore: _getScoreValue('score_asa'),
+            onScoreSelected: (score) {
+              _controllers['score_asa']?.text = score.toString();
+            },
+          ),
+        ),
+
+        // Score Apfel
+        Container(
+          margin: const EdgeInsets.only(bottom: 20),
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            border: Border.all(color: Colors.grey[300]!),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: ApfelScoreSelector(
+            selectedScore: _getScoreValue('score_apfel'),
+            onScoreSelected: (score) {
+              _controllers['score_apfel']?.text = score.toString();
+            },
+          ),
+        ),
+
+        // Score Cormac
+        Container(
+          margin: const EdgeInsets.only(bottom: 20),
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            border: Border.all(color: Colors.grey[300]!),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: CormacScoreSelector(
+            selectedScore: _getScoreValue('score_cormac'),
+            onScoreSelected: (score) {
+              _controllers['score_cormac']?.text = score.toString();
+            },
+          ),
+        ),
+
+        // Score Mallampati
+        Container(
+          margin: const EdgeInsets.only(bottom: 20),
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            border: Border.all(color: Colors.grey[300]!),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: MallampatiSelector(
+            selectedGrade: _getScoreValue('score_mallampati'),
+            onGradeSelected: (grade) {
+              _controllers['score_mallampati']?.text = grade.toString();
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  int? _getScoreValue(String key) {
+    final value = _controllers[key]?.text;
+    if (value != null && value.isNotEmpty) {
+      return int.tryParse(value);
+    }
+    return null;
+  }
+
+  Widget _buildFieldWidget(FieldItem field) {
+    // Gestion des checkboxes pour urgence et estomac_plein
+    if (field.key == 'urgence' || field.key == 'estomac_plein') {
+      return _buildCheckboxField(field);
+    }
+
+    // Gestion de la liste pour risque thrombo-embolique
+    if (field.key == 'risque_thrombo') {
+      return _buildDropdownField(field);
+    }
+
+    // Champs de texte normaux
+    return TextFormField(
+      controller: _controllers[field.key],
+      decoration: InputDecoration(
+        labelText: field.label,
+        border: const OutlineInputBorder(),
+        filled: true,
+        fillColor: Colors.grey[50],
+      ),
+      keyboardType: field.inputType,
+      maxLines: field.maxLines,
+      style: const TextStyle(fontSize: 16),
+    );
+  }
+
+  Widget _buildCheckboxField(FieldItem field) {
+    final isChecked = _controllers[field.key]?.text == 'true';
+
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        border: Border.all(color: Colors.grey[300]!),
+        borderRadius: BorderRadius.circular(8),
+        color: Colors.grey[50],
+      ),
+      child: CheckboxListTile(
+        title: Text(field.label, style: const TextStyle(fontSize: 16)),
+        value: isChecked,
+        onChanged: (bool? value) {
+          _controllers[field.key]?.text = value == true ? 'true' : 'false';
+        },
+        controlAffinity: ListTileControlAffinity.leading,
+        contentPadding: EdgeInsets.zero,
+      ),
+    );
+  }
+
+  Widget _buildDropdownField(FieldItem field) {
+    final List<String> options = ['Faible', 'Modéré', 'Élevé'];
+    final currentValue = _controllers[field.key]?.text ?? '';
+
+    return DropdownButtonFormField<String>(
+      value: currentValue.isNotEmpty ? currentValue : null,
+      decoration: InputDecoration(
+        labelText: field.label,
+        border: const OutlineInputBorder(),
+        filled: true,
+        fillColor: Colors.grey[50],
+      ),
+      items:
+          options.map((String option) {
+            return DropdownMenuItem<String>(value: option, child: Text(option));
+          }).toList(),
+      onChanged: (String? newValue) {
+        _controllers[field.key]?.text = newValue ?? '';
+      },
+    );
   }
 
   @override
@@ -705,23 +906,31 @@ class _BubbleDetailsSheetState extends State<_BubbleDetailsSheet> {
                     controller: scrollController,
                     padding: const EdgeInsets.all(20),
                     children: [
-                      ...widget.bubble.fields.map((field) {
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: 16),
-                          child: TextFormField(
-                            controller: _controllers[field.key],
-                            decoration: InputDecoration(
-                              labelText: field.label,
-                              border: const OutlineInputBorder(),
-                              filled: true,
-                              fillColor: Colors.grey[50],
-                            ),
-                            keyboardType: field.inputType,
-                            maxLines: field.maxLines,
-                            style: const TextStyle(fontSize: 16),
+                      if (widget.bubble.id == 'scores') ...[
+                        // Interface spéciale pour les scores
+                        _buildScoresInterface(),
+                      ] else ...[
+                        // Interface normale pour les autres bulles
+                        ...widget.bubble.fields.map((field) {
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 16),
+                            child: _buildFieldWidget(field),
+                          );
+                        }).toList(),
+
+                        // Gestionnaire de photos pour la bulle Bilan
+                        if (widget.bubble.id == 'bilan') ...[
+                          const SizedBox(height: 20),
+                          PhotoManager(
+                            photoPaths: _photoPaths,
+                            onPhotosChanged: (photos) {
+                              setState(() {
+                                _photoPaths = photos;
+                              });
+                            },
                           ),
-                        );
-                      }).toList(),
+                        ],
+                      ],
                     ],
                   ),
                 ),
